@@ -1282,7 +1282,7 @@ const PROCESSING_TYPES = ['فاكيوم','دبس','عجينة','تعقيم'];
    نقطة البداية كانت النسخة 1.0.0 بتاريخ 20260723. أي تعديل بعد كده يكمل من هنا بنفس القاعدة بالظبط،
    ولازم يفضل شريط الإصدار (id="version-bar") ظاهر في كل صفحات النظام يوري "RADCO S. — V{APP_VERSION} — B{APP_BUILD}" */
 const APP_NAME='RADCO S.';
-const APP_VERSION='2.91.0';
+const APP_VERSION='2.93.0';
 /* خانات الكمية المصنعة: أرقام ونقطة عشرية فقط — أي حرف أو علامة أو كلام بيتشال فورًا (كتابة أو لصق)، والأرقام العربية (٠-٩) بتتحوّل لإنجليزي والفاصلة العربية (٫ ،) لنقطة */
 (function(){
   const SEL='.qty-mfg-input,.qty-mfg-input-multi,.svc-qty-mfg,.num-only';
@@ -8032,7 +8032,7 @@ async function cashShotCanvas(id){
   return await html2canvas(el,{backgroundColor:'#ffffff',scale:2,
         ignoreElements:e=>!!(e.classList&&e.classList.contains('csh-noshot')),
         /* نحوّل خانات الإدخال لنص عادي في النسخة المصوَّرة فقط — عشان الحروف العربية تتصوّر متصلة بشكل سليم */
-        onclone:doc=>{ doc.querySelectorAll('#'+id+' input').forEach(inp=>{ const d=doc.createElement('div'); d.className=inp.className; d.textContent=inp.value; d.style.cssText='box-sizing:border-box;width:'+(inp.type==='date'?'auto':'100%')+';padding:6px 4px;font-size:'+(inp.type==='date'?'15px':'15px')+';text-align:center;min-height:30px;line-height:18px;'+(inp.disabled?'background:#eee;':'')+(inp.type==='date'?'border:1.5px solid #2E8B57;border-radius:8px;padding:4px 14px;':''); inp.replaceWith(d); }); }});
+        onclone:doc=>{ { const dn=doc.getElementById('cash-diff-note'); if(dn){ dn.innerHTML=''; } } doc.querySelectorAll('#'+id+' input').forEach(inp=>{ const d=doc.createElement('div'); d.className=inp.className; d.textContent=inp.value; d.style.cssText='box-sizing:border-box;width:'+(inp.type==='date'?'auto':'100%')+';padding:6px 4px;font-size:'+(inp.type==='date'?'15px':'15px')+';text-align:center;min-height:30px;line-height:18px;'+(inp.disabled?'background:#eee;':'')+(inp.type==='date'?'border:1.5px solid #2E8B57;border-radius:8px;padding:4px 14px;':''); inp.replaceWith(d); }); }});
 }
 async function cashSendWhatsApp(){
   const c=state.cash; if(!c||!c.loaded)return;
@@ -8050,7 +8050,7 @@ async function cashSendWhatsApp(){
     };
     const files=[await mk('cash-main',`cash-${c.date}-1.png`), await mk('cash-cashcard',`cash-${c.date}-2.png`)];
     const t=cashTotals(c.data);
-    const text=`💵 Cash — ${c.date}\nإجمالي الكاش (دائن − مدين): ${cashFmt(t.balance)}\nTotal Net (أساس): ${cashFmt(t.net)} | Total Value: ${cashFmt(t.totalValue)}\nالفرق (ماكينة 1 + 2) − (مدى + أساس): ${cashFmt(t.diff)}${cashDiffNote(t.diff)?'\n'+cashDiffNote(t.diff):''}\nCash On Hand: ${cashFmt(t.inHand)} | Expected Cash: ${cashFmt(t.suppose)} | Deficits: ${cashFmt(t.deficit)}${cashAlerts(t).length?'\n🚨 '+cashAlerts(t).join(' — '):''}${cashDefsCount(c.data)?'\nعجوزات على العملاء: '+cashDefsCount(c.data)+' ('+cashFmt(cashDefsOpenAmt(c.data))+' ريال)':''}`;
+    const text=`💵 Cash — ${c.date}\nإجمالي الكاش (دائن − مدين): ${cashFmt(t.balance)}\nTotal Net (أساس): ${cashFmt(t.net)} | Total Value: ${cashFmt(t.totalValue)}\nالفرق (ماكينة 1 + 2) − (مدى + أساس): ${cashFmt(t.diff)}\nCash On Hand: ${cashFmt(t.inHand)} | Expected Cash: ${cashFmt(t.suppose)} | Deficits: ${cashFmt(t.deficit)}${cashAlerts(t).length?'\n🚨 '+cashAlerts(t).join(' — '):''}${cashDefsCount(c.data)?'\nعجوزات على العملاء: '+cashDefsCount(c.data)+' ('+cashFmt(cashDefsOpenAmt(c.data))+' ريال)':''}`;
     if(navigator.canShare&&navigator.canShare({files})){
       try{ await navigator.share({files,text,title:'Cash'}); return; }
       catch(e){ if(e&&e.name==='AbortError')return; }
@@ -8720,11 +8720,12 @@ async function clSaveForm(){
     S.sel=c.id; clOpen(clDetailHtml(c)); clWireModal();
   }catch(e){ S.busy=false; if(btn){ btn.disabled=false; btn.textContent='💾 حفظ'; } toast((e&&e.message)||'تعذّر الحفظ','error'); }
 }
+const CL_XLSX_HEAD=['اسم العميل','الجوال','كود السيستم','الاسم على السيستم','فئة السعر','حساب المن','كرتون 1 ك','كرتون 4','½ ك بالتجعيم','حساب المن ½ ك',...CL_H_LBL,'إفطار صائم',...CL_D_LBL.map(x=>'دبس '+x),...CL_G_LBL.map(x=>'عجينة '+x),'أخرى','ملاحظات','آخر تعديل'];
+function clXlsxRow(c){ return [c.n,c.m,c.c,c.s,clTierInfo(clTierOf(c)).name,c.mn,c.k1,c.k5,c.hp,c.hm,...c.h,c.f,...c.d,...c.g,c.o,c.t,c.u?(c.u.w+' — '+clWhen(c.u.t)):'']; }
 function clExportXlsx(){
   const S=clState();
   if(!window.XLSX){ toast('تعذّر تحميل مكتبة Excel — تأكد من الاتصال بالإنترنت','error'); return; }
-  const head=['اسم العميل','الجوال','كود السيستم','الاسم على السيستم','فئة السعر','حساب المن','كرتون 1 ك','كرتون 4','½ ك بالتجعيم','حساب المن ½ ك',...CL_H_LBL,'إفطار صائم',...CL_D_LBL.map(x=>'دبس '+x),...CL_G_LBL.map(x=>'عجينة '+x),'أخرى','ملاحظات','آخر تعديل'];
-  const rows=S.list.map(c=>[c.n,c.m,c.c,c.s,clTierInfo(clTierOf(c)).name,c.mn,c.k1,c.k5,c.hp,c.hm,...c.h,c.f,...c.d,...c.g,c.o,c.t,c.u?(c.u.w+' — '+clWhen(c.u.t)):'']);
+  const head=CL_XLSX_HEAD, rows=S.list.map(clXlsxRow);
   const ws=XLSX.utils.aoa_to_sheet([head,...rows]); ws['!cols']=head.map((h,i)=>({wch:i<4?26:14}));
   const wb=XLSX.utils.book_new(); XLSX.utils.book_append_sheet(wb,ws,'العملاء');
   XLSX.writeFile(wb,'عملاء_'+new Date().toISOString().slice(0,10)+'.xlsx');
@@ -11467,10 +11468,42 @@ async function buildBackupWorkbook(){
   const dibsSheet=wb.addWorksheet('أسعار الدبس');
   dibsSheet.addRow(['حجم العبوة','مقاسات الكرتون','وزن الكرتون','سعر الكيلو']).font={bold:true};
   getDibsWeightTable().forEach(r=>dibsSheet.addRow([r.size,r.pieces||'',r.weight,r.pricePerKilo]));
+  /* دليل العملاء (للأدمن) — قراءة صارمة: لو فشلت القراءة تتوقف النسخة بدل ما تطلع ناقصة */
+  let clList=[];
+  if(isAdmin()){
+    const cv=await sbGetStrict(CL_KEY); const co=cv?JSON.parse(cv):null;
+    clList=(co&&Array.isArray(co.list))?co.list:[];
+    const clSheet=wb.addWorksheet('دليل العملاء');
+    clSheet.addRow(CL_XLSX_HEAD).font={bold:true};
+    clList.forEach(c=>clSheet.addRow(clXlsxRow(c)));
+  }
+  /* ورقة البيانات الخام: نفس البيانات بصيغة JSON مقسّمة لقطع — تُستخدم لإعادة البناء بدقة كاملة لو البيانات ضاعت */
+  const rawSheet=wb.addWorksheet('بيانات_خام');
+  rawSheet.addRow(['القسم','رقم القطعة','المحتوى (لا تعدّل — الملف فيه كل بيانات المصنع فاحفظه بسرّية)']).font={bold:true};
+  const rawPut=(name,obj)=>{ const j=JSON.stringify(obj); for(let i=0,n=0;i<j.length||n===0;i+=30000,n++)rawSheet.addRow([name,n,j.slice(i,i+30000)]); };
+  /* نسخة كاملة من كل جدول التخزين (كل المفاتيح: الطلبات بكل الشهور، الخدمات، الدليل، الإعدادات والمستخدمين، الكاش، التكلفة، الفواتير، الأسعار…) — ما عدا لقطات النسخ اليومية الداخلية لأنها مجرد نسخ مكررة */
+  if(isAdmin()){
+    let off=0, total=0;
+    for(;;){
+      const r=await fetchRetry(`${SB_URL}/rest/v1/sajjal_store?select=key,value&order=key.asc&limit=20&offset=${off}`,{headers:SB_HDR,cache:'no-store'});
+      if(!r.ok)throw new Error('تعذّر تحميل كل البيانات للنسخة الشاملة (HTTP '+r.status+')');
+      const rows=await r.json();
+      rows.forEach(row=>{
+        if(/^backup-snapshot/.test(row.key))return;
+        const j=(typeof row.value==='string')?row.value:JSON.stringify(row.value==null?'':row.value);
+        total++;
+        for(let i=0,n=0;i<j.length||n===0;i+=30000,n++)rawSheet.addRow(['store:'+row.key,n,j.slice(i,i+30000)]);
+      });
+      if(rows.length<20)break;
+      off+=20;
+    }
+    rawPut('meta-keys',{count:total});
+  }
+  rawPut('meta',{v:1,app:APP_VERSION,date:todayIso()});
   const buf=await wb.xlsx.writeBuffer();
   const blob=new Blob([buf],{type:'application/octet-stream'});
   const filename=`نسخة-احتياطية-شاملة-${todayIso()}.xlsx`;
-  const summary=`نسخة احتياطية تلقائية بتاريخ ${todayIso()}\nعدد الطلبات: ${state.orders.length}\nعدد الخدمات الإضافية: ${state.serviceOrders.length}`;
+  const summary=`نسخة احتياطية تلقائية بتاريخ ${todayIso()}\nعدد الطلبات: ${state.orders.length}\nعدد الخدمات الإضافية: ${state.serviceOrders.length}\nعدد العملاء في الدليل: ${clList.length}`;
   return{blob,filename,summary};
 }
 /* بيتنادى مرة عند فتح البرنامج، وبعدين كل دقيقة طول ما البرنامج فاتح — عشان لو البرنامج فضل مفتوح من
