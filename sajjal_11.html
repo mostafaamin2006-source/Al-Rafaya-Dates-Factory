@@ -1282,7 +1282,25 @@ const PROCESSING_TYPES = ['فاكيوم','دبس','عجينة','تعقيم'];
    نقطة البداية كانت النسخة 1.0.0 بتاريخ 20260723. أي تعديل بعد كده يكمل من هنا بنفس القاعدة بالظبط،
    ولازم يفضل شريط الإصدار (id="version-bar") ظاهر في كل صفحات النظام يوري "RADCO S. — V{APP_VERSION} — B{APP_BUILD}" */
 const APP_NAME='RADCO S.';
-const APP_VERSION='2.93.0';
+const APP_VERSION='2.95.0';
+/* Tab في خانات الكمية المصنعة/التسكين: ينقل المؤشر للخانة التالية من نفس النوع (الكمية ← التسكين ← كمية الصف اللي بعده…)
+   وبيعدّي على أي أزرار أو قوائم بينهم. Shift+Tab بيرجع للخانة اللي قبلها. الحفظ بيتم تلقائيًا بمجرد خروج المؤشر من الخانة */
+(function(){
+  const SEL='.qty-mfg-input,.qty-mfg-input-multi,.placement-input,.svc-qty-mfg';
+  document.addEventListener('keydown',e=>{
+    if(e.key!=='Tab'||e.ctrlKey||e.altKey||e.metaKey)return;
+    const t=e.target;
+    if(!t||!t.matches||!t.matches(SEL))return;
+    const all=[...document.querySelectorAll(SEL)].filter(x=>!x.disabled&&!x.readOnly&&x.offsetParent!==null);
+    const i=all.indexOf(t); if(i<0)return;
+    const nx=all[i+(e.shiftKey?-1:1)];
+    if(!nx)return;
+    e.preventDefault();
+    nx.focus();
+    try{ nx.select(); }catch(_){}
+    try{ nx.scrollIntoView({block:'center',behavior:'smooth'}); }catch(_){}
+  },true);
+})();
 /* خانات الكمية المصنعة: أرقام ونقطة عشرية فقط — أي حرف أو علامة أو كلام بيتشال فورًا (كتابة أو لصق)، والأرقام العربية (٠-٩) بتتحوّل لإنجليزي والفاصلة العربية (٫ ،) لنقطة */
 (function(){
   const SEL='.qty-mfg-input,.qty-mfg-input-multi,.svc-qty-mfg,.num-only';
@@ -2968,6 +2986,19 @@ function queueServiceSave(fn0){
   _serviceSaveQueue=result.then(()=>{},()=>{});
   return result;
 }
+/* بيب قصير بعد نجاح تسجيل الطلب — بيتولّد بالكود (Web Audio) من غير أي ملف صوت، فمفيش أي استهلاك بيانات */
+let _beepCtx=null;
+function playOkBeep(){
+  try{
+    const AC=window.AudioContext||window.webkitAudioContext; if(!AC)return;
+    if(!_beepCtx)_beepCtx=new AC();
+    const c=_beepCtx; if(c.state==='suspended')c.resume();
+    const o=c.createOscillator(), g=c.createGain(), t=c.currentTime;
+    o.type='sine'; o.frequency.setValueAtTime(880,t); o.frequency.setValueAtTime(1175,t+0.09);
+    g.gain.setValueAtTime(0.0001,t); g.gain.exponentialRampToValueAtTime(0.18,t+0.01); g.gain.exponentialRampToValueAtTime(0.0001,t+0.2);
+    o.connect(g); g.connect(c.destination); o.start(t); o.stop(t+0.22);
+  }catch(e){}
+}
 async function addOrder(payload){ return queueOrderSave(()=>_addOrderImpl(payload)); }
 async function _addOrderImpl(payload){
   const now=Date.now();
@@ -2981,7 +3012,7 @@ async function _addOrderImpl(payload){
   /* حماية من التكرار: لو نفس رقم السند اتسجّل فعلاً على السيرفر (ضغطة مزدوجة، إعادة محاولة بعد نت بطيء، أو جهاز تاني) نرفض بدل ما نكرّره */
   if(newOrder.receiptNo&&fresh.some(x=>x.receiptNo===newOrder.receiptNo)){ toast(`رقم السند ${newOrder.receiptNo} مسجَّل بالفعل — تأكد من الطلبات قبل إعادة التسجيل`,'error',6000); return false; }
   const ok=await saveMonth(monthKey,[...fresh,newOrder]);
-  if(ok){ state.orders=[...state.orders,newOrder]; addAudit(`إضافة طلب ${newOrder.receiptNo||''}`); render(); toast('تم تسجيل الطلب'); }
+  if(ok){ state.orders=[...state.orders,newOrder]; addAudit(`إضافة طلب ${newOrder.receiptNo||''}`); render(); toast('تم تسجيل الطلب'); playOkBeep(); }
   else toast(saveFailMsg('خطأ في الحفظ'),'error');
   return ok;
 }
